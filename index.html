@@ -1,0 +1,2262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sound-Box Board</title>
+  <style>
+    /* Kid-Friendly CVC Phonics Playground Design Tokens (Zero External Dependencies) */
+    :root {
+      --bg-sky: #e0f2fe;
+      --bg-sun: #fef9c3;
+      --bg-meadow: #dcfce7;
+      --board-bg: #fffdf6;
+      --board-rim: #fb923c;
+      --board-accent: #facc15;
+      --board-shadow: 0 10px 0 #ea580c, 0 20px 36px rgba(15, 23, 42, 0.16);
+
+      --slot-bg: #ffffff;
+      --slot-border: #64748b;
+      --slot-shadow: #94a3b8;
+      --slot-ink: #0f172a;
+      --vowel-ink: #dc2626;
+
+      /* Taiwan Elementary School Print Font Stack:
+         Prioritizes school print/manuscript forms (single-story 'a', clear ascender/descender
+         proportions, and high legibility for early readers). */
+      --tw-elem-font: "Tw Cen MT", "Century Gothic", "Comic Sans MS", "Trebuchet MS", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      font-family: var(--tw-elem-font);
+      background:
+        radial-gradient(circle at 12% 14%, rgba(254, 240, 138, 0.85) 0%, transparent 32%),
+        radial-gradient(circle at 88% 18%, rgba(186, 230, 253, 0.9) 0%, transparent 36%),
+        radial-gradient(circle at 75% 84%, rgba(187, 247, 208, 0.85) 0%, transparent 38%),
+        linear-gradient(145deg, var(--bg-sky) 0%, var(--bg-sun) 52%, var(--bg-meadow) 100%);
+      height: 100dvh;
+      max-height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px 62px;
+      color: #1e293b;
+      position: relative;
+    }
+
+    /* Calm playful floating stickers layer */
+    .bg-stickers {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+      opacity: 0.14;
+      font-size: 2.2rem;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      place-items: center;
+    }
+
+    /* Upper-Left Teacher Guide Pill & Floating Reference Card */
+    .top-left-guide-wrap {
+      position: fixed;
+      top: 10px;
+      left: 12px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .top-left-guide-btn {
+      height: 36px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 3px solid #cbd5e1;
+      background: rgba(255, 255, 255, 0.96);
+      color: #334155;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 800;
+      box-shadow: 0 3px 0 #cbd5e1;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .top-left-guide-btn:hover {
+      transform: translateY(-1px);
+      border-color: #94a3b8;
+      color: #0f172a;
+    }
+
+    .top-left-guide-btn.active-guide {
+      border-color: #4f46e5;
+      color: #3730a3;
+      box-shadow: 0 3px 0 #4f46e5;
+    }
+
+    .teacher-guide-card {
+      width: 365px;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100dvh - 125px);
+      overflow-y: auto;
+      background: rgba(255, 255, 255, 0.98);
+      border: 3px solid #cbd5e1;
+      border-radius: 20px;
+      padding: 13px 15px;
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.18);
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.81rem;
+      line-height: 1.4;
+      color: #1e293b;
+      user-select: text;
+    }
+
+    .zh-sub {
+      display: block;
+      color: #475569;
+      font-size: 0.78rem;
+      line-height: 1.35;
+      margin-top: 1px;
+    }
+
+    .teacher-guide-card.open {
+      display: flex;
+    }
+
+    .guide-section-title {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .guide-steps-list {
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: #334155;
+    }
+
+    .guide-divider {
+      height: 1px;
+      background: #e2e8f0;
+      width: 100%;
+    }
+
+    .color-legend-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .color-legend-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .legend-dot {
+      width: 15px;
+      height: 15px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .legend-dot.green {
+      background: #22c55e;
+      border: 2px solid #15803d;
+    }
+
+    .legend-dot.yellow {
+      background: #facc15;
+      border: 2px solid #ca8a04;
+    }
+
+    .legend-dot.blue {
+      background: #3b82f6;
+      border: 2px solid #1d4ed8;
+    }
+
+    /* Top Title Pill */
+    .app-title {
+      font-size: clamp(1.15rem, 2vw, 1.65rem);
+      font-weight: 800;
+      color: #ea580c;
+      background: #ffffff;
+      padding: 3px 20px;
+      border-radius: 999px;
+      border: 3px solid #fbbf24;
+      box-shadow: 0 4px 0 #f59e0b, 0 8px 14px rgba(15, 23, 42, 0.1);
+      position: relative;
+      z-index: 2;
+      margin-bottom: 4px;
+      letter-spacing: 0.4px;
+      flex-shrink: 0;
+    }
+
+    /* Main Stage - Maximized width & height */
+    .stage-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 1780px;
+      flex: 1 1 auto;
+      position: relative;
+      z-index: 2;
+      min-height: 0;
+    }
+
+    /* Playground Sound Board - Maximized space */
+    .playing-board {
+      background:
+        radial-gradient(circle at 22px 22px, rgba(251, 191, 36, 0.2) 3px, transparent 3px),
+        radial-gradient(circle at 62px 62px, rgba(56, 189, 248, 0.2) 3px, transparent 3px),
+        var(--board-bg);
+      background-size: 80px 80px;
+      border: 6px solid var(--board-rim);
+      outline: 4px solid var(--board-accent);
+      border-radius: 32px;
+      padding: clamp(10px, 1.4vh, 18px) clamp(12px, 1.5vw, 22px);
+      box-shadow: var(--board-shadow);
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: clamp(8px, 1.2vh, 14px);
+    }
+
+    /* Three Extra-Large White Sound Boxes */
+    .three-boxes-row {
+      display: flex;
+      gap: clamp(18px, 3.5vw, 48px);
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: 2px 8px;
+    }
+
+    .sound-slot-box {
+      width: min(29vw, 37vh, 360px);
+      height: min(29vw, 37vh, 360px);
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 36px;
+      border: 7px solid var(--slot-border);
+      background: var(--slot-bg);
+      color: var(--slot-ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--tw-elem-font);
+      font-size: clamp(8.2rem, 23vh, 16.5rem);
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 10px 0 var(--slot-shadow);
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .sound-slot-box:hover {
+      transform: translateY(-2px);
+      border-color: #475569;
+    }
+
+    .sound-slot-box.vowel-letter {
+      color: var(--vowel-ink);
+    }
+
+    .sound-slot-box.drag-over {
+      transform: scale(1.04);
+      border-color: #f97316;
+      box-shadow: 0 10px 0 #ea580c, 0 0 0 6px rgba(251, 146, 60, 0.3);
+    }
+
+    /* Single Combined Unlabeled Letter Tray */
+    .combined-pool {
+      width: 100%;
+      border-radius: 24px;
+      padding: clamp(6px, 0.85vh, 11px) clamp(8px, 1vw, 14px);
+      border: 4px solid #cbd5e1;
+      background: #ffffff;
+      box-shadow: 0 6px 0 #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .combined-pool.drag-over {
+      border-color: #64748b;
+      background: #f8fafc;
+    }
+
+    .pool-tiles {
+      display: grid;
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+      justify-items: center;
+      align-items: center;
+      gap: clamp(3px, 0.45vh, 6px) clamp(4px, 0.55vw, 8px);
+      width: 100%;
+    }
+
+
+    .tw-glyph-j {
+      width: 0.78em;
+      height: 1.02em;
+      display: inline-block;
+      vertical-align: -0.14em;
+      overflow: visible;
+    }
+
+    /* Extra-Large Uniform Alphabet Tiles (9 per line) using Taiwan Elementary School Print Font */
+    .letter-tile {
+      width: 100%;
+      max-width: clamp(72px, 9.6vw, 140px);
+      height: clamp(56px, 8.8vh, 100px);
+      border-radius: 18px;
+      border: 3px solid #cbd5e1;
+      background: #ffffff;
+      box-shadow: 0 5px 0 #cbd5e1;
+      font-family: var(--tw-elem-font);
+      font-size: clamp(2.7rem, 6.2vh, 4.7rem);
+      font-weight: 700;
+      line-height: 1;
+      color: #1e293b;
+      cursor: grab;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .letter-tile.vowel-tile {
+      color: var(--vowel-ink);
+    }
+
+    .letter-tile:hover:not(:disabled) {
+      transform: translateY(-3px);
+      border-color: #94a3b8;
+    }
+
+    .letter-tile:active {
+      cursor: grabbing;
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #cbd5e1;
+    }
+
+    .letter-tile.used {
+      opacity: 0.25;
+      pointer-events: none;
+    }
+
+    /* Celebratory Finish Modal with Positive Words */
+    .celebration-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.42);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 20px;
+    }
+
+    .celebration-overlay.show {
+      display: flex;
+    }
+
+    .celebration-card {
+      background: #fffdf5;
+      border: 6px solid #fbbf24;
+      border-radius: 34px;
+      padding: 32px 34px;
+      text-align: center;
+      max-width: 500px;
+      width: 100%;
+      box-shadow: 0 10px 0 #f59e0b, 0 24px 48px rgba(15, 23, 42, 0.22);
+    }
+
+    .celebration-emoji {
+      font-size: 3.6rem;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .celebration-title {
+      font-size: 2.1rem;
+      font-weight: 800;
+      color: #ea580c;
+      margin-bottom: 8px;
+    }
+
+    .celebration-sub {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 16px;
+    }
+
+    .positive-badges {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .positive-badge {
+      background: #dcfce7;
+      border: 2px solid #22c55e;
+      color: #166534;
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 0.92rem;
+      font-weight: 800;
+    }
+
+    .completed-words-strip {
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 18px;
+      padding: 12px 14px;
+      margin-bottom: 22px;
+      display: flex;
+      justify-content: space-around;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-weight: 800;
+      color: #1e293b;
+      font-size: 0.98rem;
+    }
+
+    .next-student-btn {
+      padding: 13px 32px;
+      border: none;
+      border-radius: 20px;
+      background: #22c55e;
+      box-shadow: 0 6px 0 #15803d;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 1.2rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .next-student-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #15803d;
+    }
+
+    /* Bottom Control Bar: One Aligned Row */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      min-height: 54px;
+      padding: 5px 10px;
+      background: rgba(255, 253, 245, 0.96);
+      border-top: 2px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      z-index: 30;
+    }
+
+    .bottom-side-group {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .bottom-center-group {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex: 1 1 auto;
+    }
+
+    /* White Pill Buttons on Left & Right */
+    .white-pill-btn {
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 3px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-family: inherit;
+      font-size: clamp(0.82rem, 0.98vw, 0.94rem);
+      font-weight: 800;
+      box-shadow: 0 3px 0 #cbd5e1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .white-pill-btn:hover {
+      transform: translateY(-2px);
+      border-color: #94a3b8;
+      color: #0f172a;
+    }
+
+    .white-pill-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #cbd5e1;
+    }
+
+    .white-pill-btn.active-toggle {
+      border-color: #4f46e5;
+      color: #3730a3;
+      box-shadow: 0 3px 0 #4f46e5;
+    }
+
+    /* Colorful Centered Word 1 / Word 2 / Word 3 Step Pills */
+    .step-pill {
+      height: 38px;
+      padding: 0 15px;
+      border-radius: 999px;
+      border: 3px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      box-shadow: 0 3px 0 #cbd5e1;
+      font-family: inherit;
+      font-size: clamp(0.84rem, 1vw, 0.98rem);
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: transform 0.18s ease;
+    }
+
+    .step-pill.active {
+      border-color: #f97316;
+      color: #ea580c;
+      box-shadow: 0 3px 0 #ea580c;
+      transform: translateY(-1px);
+    }
+
+    .finish-pill-btn {
+      height: 38px;
+      padding: 0 15px;
+      border-radius: 999px;
+      border: 3px solid #16a34a;
+      background: #22c55e;
+      color: #ffffff;
+      box-shadow: 0 3px 0 #15803d;
+      font-family: inherit;
+      font-size: clamp(0.84rem, 1vw, 0.98rem);
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .finish-pill-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #15803d;
+    }
+
+    /* Compact Circular Status Buttons Positioned on the Left Side of the Stage */
+    .left-circle-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-right: 8px;
+      flex-shrink: 0;
+    }
+
+    .status-circle-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: inherit;
+      font-size: 0;
+      color: transparent;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, outline 0.14s ease;
+    }
+
+    .status-circle-btn:hover {
+      transform: translateY(-2px) scale(1.04);
+    }
+
+    .status-circle-btn:active {
+      transform: translateY(2px);
+    }
+
+    .green-circle-btn {
+      background: #22c55e;
+      border: 4px solid #15803d;
+      box-shadow: 0 5px 0 #166534, 0 10px 16px rgba(21, 128, 61, 0.22);
+    }
+
+    .green-circle-btn.selected-outcome {
+      background: #16a34a;
+      border-color: #14532d;
+      box-shadow: 0 3px 0 #14532d, 0 0 0 5px rgba(34, 197, 94, 0.35);
+      transform: scale(1.08);
+    }
+
+    .yellow-circle-btn {
+      background: #facc15;
+      border: 4px solid #ca8a04;
+      box-shadow: 0 5px 0 #a16207, 0 10px 16px rgba(202, 138, 4, 0.22);
+    }
+
+    .yellow-circle-btn.selected-outcome {
+      background: #eab308;
+      border-color: #854d0e;
+      box-shadow: 0 3px 0 #854d0e, 0 0 0 5px rgba(250, 204, 21, 0.42);
+      transform: scale(1.08);
+    }
+
+    .blue-circle-btn {
+      background: #3b82f6;
+      border: 4px solid #1d4ed8;
+      box-shadow: 0 5px 0 #1e40af, 0 10px 16px rgba(29, 78, 216, 0.22);
+    }
+
+    .blue-circle-btn.selected-outcome {
+      background: #2563eb;
+      border-color: #1e3a8a;
+      box-shadow: 0 3px 0 #1e3a8a, 0 0 0 5px rgba(59, 130, 246, 0.35);
+      transform: scale(1.08);
+    }
+
+    .step-pill.outcome-full {
+      background: #dcfce7 !important;
+      color: #15803d !important;
+      border-color: #22c55e !important;
+      box-shadow: 0 3px 0 #16a34a !important;
+    }
+
+    .step-pill.outcome-partial {
+      background: #fef9c3 !important;
+      color: #854d0e !important;
+      border-color: #eab308 !important;
+      box-shadow: 0 3px 0 #ca8a04 !important;
+    }
+
+    .step-pill.outcome-pre {
+      background: #dbeafe !important;
+      color: #1d4ed8 !important;
+      border-color: #3b82f6 !important;
+      box-shadow: 0 3px 0 #2563eb !important;
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.48);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 55;
+      padding: 18px;
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border: 4px solid #cbd5e1;
+      border-radius: 26px;
+      padding: 22px 26px;
+      max-width: 980px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      box-shadow: 0 22px 50px rgba(15, 23, 42, 0.25);
+      user-select: text;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+
+    .modal-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .modal-close-btn {
+      border: none;
+      background: #f1f5f9;
+      color: #334155;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .modal-close-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .rubric-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      margin-bottom: 18px;
+    }
+
+    .rubric-table th {
+      text-align: left;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border-bottom: 2px solid #cbd5e1;
+      color: #0f172a;
+      line-height: 1.38;
+    }
+
+    .rubric-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: top;
+      line-height: 1.42;
+    }
+
+    .rubric-zh {
+      display: block;
+      color: #475569;
+      font-size: 0.81rem;
+      line-height: 1.38;
+      margin-top: 3px;
+    }
+
+    .look-fors-heading {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 10px;
+    }
+
+    .rubric-notes-list {
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    .rubric-sublist {
+      padding-left: 20px;
+      margin-top: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      list-style-type: circle;
+    }
+
+    .rime-section {
+      margin-bottom: 14px;
+    }
+
+    .rime-heading {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #475569;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .word-list-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      gap: 9px;
+    }
+
+    /* Neutral guide word chips: silent reference chips without right/wrong indicators */
+    .word-guide-chip {
+      padding: 9px 10px;
+      border-radius: 14px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      font-family: var(--tw-elem-font);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #0f172a;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .word-guide-chip:hover {
+      transform: translateY(-2px);
+      border-color: #64748b;
+      background: #ffffff;
+    }
+
+
+    .level-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .level-label {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #334155;
+    }
+
+    .level-pills-row {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .level-chip-btn {
+      border: 2px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .level-chip-btn:hover {
+      border-color: #94a3b8;
+      background: #f8fafc;
+    }
+
+    .level-chip-btn.active-level-3 {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #166534;
+    }
+
+    .level-chip-btn.active-level-2 {
+      background: #fef9c3;
+      border-color: #eab308;
+      color: #854d0e;
+    }
+
+    .level-chip-btn.active-level-1 {
+      background: #dbeafe;
+      border-color: #2563eb;
+      color: #1e40af;
+    }
+
+    .log-level-badge {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+    }
+
+    .log-level-badge.lvl-3 {
+      background: #dcfce7;
+      border-color: #22c55e;
+      color: #166534;
+    }
+
+    .log-level-badge.lvl-2 {
+      background: #fef9c3;
+      border-color: #eab308;
+      color: #854d0e;
+    }
+
+    .log-level-badge.lvl-1 {
+      background: #dbeafe;
+      border-color: #3b82f6;
+      color: #1e40af;
+    }
+
+    /* Drawers: Bottom-Left Student no. & Bottom-Right Teacher Log */
+    .students-drawer {
+      position: fixed;
+      bottom: 62px;
+      left: 14px;
+      width: 296px;
+      max-width: calc(100vw - 28px);
+      background: #ffffff;
+      border: 3px solid #cbd5e1;
+      border-radius: 22px;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18);
+      padding: 14px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 35;
+    }
+
+    .students-drawer.open {
+      display: flex;
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #f1f5f9;
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: #0f172a;
+    }
+
+    .drawer-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .small-action-btn {
+      background: #f1f5f9;
+      border: none;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #475569;
+      cursor: pointer;
+    }
+
+    .small-action-btn:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .student-digits-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .student-digit-box {
+      height: 48px;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #0f172a;
+      background: #f8fafc;
+    }
+
+    .student-digit-box.active-digit {
+      border-color: #4f46e5;
+      background: #eef2ff;
+      color: #3730a3;
+    }
+
+    .quick-keypad {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .keypad-num-btn {
+      height: 36px;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      background: #ffffff;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #1e293b;
+      cursor: pointer;
+    }
+
+    .keypad-num-btn:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+
+    .teacher-drawer {
+      position: fixed;
+      bottom: 62px;
+      right: 14px;
+      width: 410px;
+      max-width: calc(100vw - 28px);
+      max-height: 420px;
+      background: #ffffff;
+      border: 3px solid #cbd5e1;
+      border-radius: 22px;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18);
+      padding: 14px 16px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 35;
+    }
+
+    .teacher-drawer.open {
+      display: flex;
+    }
+
+    .obs-note-input {
+      width: 100%;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 7px 10px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      color: #0f172a;
+      background: #f8fafc;
+      user-select: text;
+    }
+
+    .obs-note-input:focus {
+      outline: none;
+      border-color: #4f46e5;
+      background: #ffffff;
+    }
+
+    .log-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.85rem;
+      user-select: text;
+    }
+
+    .log-empty {
+      color: #94a3b8;
+      text-align: center;
+      padding: 18px 0;
+      font-style: italic;
+    }
+
+    .log-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 9px 11px;
+    }
+
+    .log-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .log-words-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .log-word-pill {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 4px 6px;
+      font-size: 0.8rem;
+      color: #334155;
+      text-align: center;
+    }
+
+    .log-word-pill.outcome-full-pill {
+      background: #dcfce7;
+      border-color: #22c55e;
+      color: #166534;
+    }
+
+    .log-word-pill.outcome-partial-pill {
+      background: #fef9c3;
+      border-color: #eab308;
+      color: #854d0e;
+    }
+
+    .log-word-pill.outcome-pre-pill {
+      background: #dbeafe;
+      border-color: #3b82f6;
+      color: #1e40af;
+    }
+
+    .log-note-text {
+      margin-top: 5px;
+      color: #1e293b;
+      font-size: 0.8rem;
+      font-style: italic;
+    }
+
+    @media (max-width: 1120px) {
+      body {
+        padding-bottom: 102px;
+      }
+      .students-drawer,
+      .teacher-drawer {
+        bottom: 106px;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .three-boxes-row {
+        gap: 10px;
+      }
+      .sound-slot-box {
+        width: clamp(104px, 28vw, 145px);
+        height: clamp(104px, 28vw, 145px);
+        font-size: clamp(4.2rem, 13vw, 5.8rem);
+      }
+      .pool-tiles {
+        gap: 4px;
+      }
+      .letter-tile {
+        max-width: none;
+        height: clamp(44px, 6.4vh, 58px);
+        border-radius: 12px;
+        font-size: clamp(1.8rem, 5vw, 2.4rem);
+      }
+      .left-circle-controls {
+        gap: 10px;
+        margin-right: 6px;
+      }
+      .status-circle-btn {
+        width: 42px;
+        height: 42px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Background Stickers -->
+  <div class="bg-stickers" aria-hidden="true">
+    <span>⭐</span><span>🌈</span><span>🎈</span><span>✏️</span>
+    <span>🎈</span><span>⭐</span><span>✏️</span><span>🌈</span>
+  </div>
+
+  <!-- Upper-Left Teacher Instructions & Color Button Key -->
+  <div class="top-left-guide-wrap" id="topLeftGuideWrap">
+    <button
+      type="button"
+      class="top-left-guide-btn"
+      id="topLeftGuideBtn"
+      onclick="toggleTeacherGuideCard()"
+    >
+      Teacher Guide 📌
+    </button>
+    <div class="teacher-guide-card" id="teacherGuideCard">
+      <div>
+        <div class="guide-section-title">
+          <span>How to Run (3 Words)<span class="zh-sub">操作步驟（共 3 個詞）</span></span>
+        </div>
+        <ol class="guide-steps-list">
+          <li>Key in the student's number in <strong>Student no.</strong><span class="zh-sub">在「Student no.」輸入學生座號／編號。</span></li>
+          <li><strong>Word 1 &amp; 2 (Real CVC):</strong> Teacher places letters → student says each sound &amp; blends word.<span class="zh-sub"><strong>第 1、2 個詞（真實 CVC 詞）：</strong>教師放字母 → 學生唸出各音並拼讀成詞。</span></li>
+          <li><strong>Word 3 (Nonsense CVC):</strong> Teacher says word aloud → student segments sounds &amp; drags letters.<span class="zh-sub"><strong>第 3 個詞（無意義 CVC 詞）：</strong>教師唸出詞 → 學生切分音素並拖曳字母。</span></li>
+          <li>Click a color circle on the left after each word, add a short note in <strong>Teacher Log</strong> if any, then press <strong>Finish</strong>.<span class="zh-sub">每個詞完成後點選左側顏色圓圈，若有簡短備註可在「Teacher Log」填寫，再按「Finish」。</span></li>
+        </ol>
+        <p style="margin-top: 6px; color: #475569; font-size: 0.79rem;"><em>Note:</em> You can look for sense and nonsense words using the <strong>Sense List</strong> and <strong>Nonsense List</strong> buttons.<span class="zh-sub"><em>補充：</em>可使用「Sense List」與「Nonsense List」查看真詞與無意義詞。</span></p>
+      </div>
+      <div class="guide-divider"></div>
+      <div>
+        <div class="guide-section-title">
+          <span>Score Buttons (Teacher Key)<span class="zh-sub">計分圓圈說明（教師參考）</span></span>
+        </div>
+        <div class="color-legend-list">
+          <div class="color-legend-row">
+            <span class="legend-dot green"></span>
+            <div><strong>Green (1 pt — Full Alphabetic):</strong> All 3 sounds &amp; blend or letter placement accurate independently.<span class="zh-sub"><strong>綠色（1 分 — 完整字母階段）：</strong>能獨立正確唸出 3 個音並拼讀，或正確擺放字母。</span></div>
+          </div>
+          <div class="color-legend-row">
+            <span class="legend-dot yellow"></span>
+            <div><strong>Yellow (0.5 pt — Partial Alphabetic):</strong> Most sounds right, but hesitates or misses medial vowel / order.<span class="zh-sub"><strong>黃色（0.5 分 — 部分字母階段）：</strong>大部分音正確，但拼讀猶豫或漏掉中間短母音／順序有誤。</span></div>
+          </div>
+          <div class="color-legend-row">
+            <span class="legend-dot blue"></span>
+            <div><strong>Blue (0 pt — Pre-Alphabetic):</strong> Guesses word, stops at isolated sounds, or drags random letters.<span class="zh-sub"><strong>藍色（0 分 — 前字母階段）：</strong>用猜的、只唸出零散單音，或隨意拖曳字母。</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Title -->
+  <h1 class="app-title">🌈 Sound-Box Board ⭐</h1>
+
+  <!-- Main Stage -->
+  <div class="stage-wrapper">
+    <!-- Left Circular Status Buttons (Green = 1 pt, Yellow = 0.5 pt, Blue = 0 pt, No Text Labels) -->
+    <div class="left-circle-controls" aria-label="Word status controls">
+      <button
+        type="button"
+        class="status-circle-btn green-circle-btn"
+        id="greenFullBtn"
+        aria-label="1 Point"
+        onclick="markWordScore(1)"
+      ></button>
+      <button
+        type="button"
+        class="status-circle-btn yellow-circle-btn"
+        id="yellowPartialBtn"
+        aria-label="0.5 Point"
+        onclick="markWordScore(0.5)"
+      ></button>
+      <button
+        type="button"
+        class="status-circle-btn blue-circle-btn"
+        id="bluePreBtn"
+        aria-label="0 Points"
+        onclick="markWordScore(0)"
+      ></button>
+    </div>
+
+    <!-- Kid-Friendly Sound-Box Board -->
+    <div class="playing-board" id="playingBoard">
+      <!-- Three Extra-Large White Sound Boxes sitting directly on the board -->
+      <div class="three-boxes-row">
+        <button
+          type="button"
+          class="sound-slot-box"
+          id="slot-0"
+          onclick="handleSlotClick(0)"
+          ondragover="handleSlotDragOver(event, 0)"
+          ondragleave="handleSlotDragLeave(0)"
+          ondrop="handleSlotDrop(event, 0)"
+        ></button>
+
+        <button
+          type="button"
+          class="sound-slot-box"
+          id="slot-1"
+          onclick="handleSlotClick(1)"
+          ondragover="handleSlotDragOver(event, 1)"
+          ondragleave="handleSlotDragLeave(1)"
+          ondrop="handleSlotDrop(event, 1)"
+        ></button>
+
+        <button
+          type="button"
+          class="sound-slot-box"
+          id="slot-2"
+          onclick="handleSlotClick(2)"
+          ondragover="handleSlotDragOver(event, 2)"
+          ondragleave="handleSlotDragLeave(2)"
+          ondrop="handleSlotDrop(event, 2)"
+        ></button>
+      </div>
+
+      <!-- Single Combined Unlabeled Letter Tray (Vowels & Consonants Together, Uniform Tile Boxes, Vowel Text Colored) -->
+      <div
+        class="combined-pool"
+        id="combinedPool"
+        ondragover="handlePoolDragOver(event)"
+        ondragleave="handlePoolDragLeave()"
+        ondrop="handlePoolDrop(event)"
+      >
+        <div class="pool-tiles" id="letterTray"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Celebratory Finish Modal with Simple Word & Stars -->
+  <div class="celebration-overlay" id="celebrationOverlay">
+    <div class="celebration-card">
+      <span class="celebration-emoji">⭐⭐⭐</span>
+      <h2 class="celebration-title" id="celebrationHeadline">Nice!</h2>
+      <p class="celebration-sub" id="celebrationSummary">✨ 🌟 ✨</p>
+      <div class="completed-words-strip" id="completedWordsStrip"></div>
+      <button type="button" class="next-student-btn" onclick="startNewStudentRound()">Next Student</button>
+    </div>
+  </div>
+
+  <!-- Sense / Nonsense Word Guide Modal -->
+  <div class="modal-overlay" id="wordGuideOverlay" onclick="handleBackdropClick(event, 'wordGuideOverlay')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="wordGuideTitle">Sense Word Guide</h2>
+        <button type="button" class="modal-close-btn" onclick="closeWordGuideModal()">✕ Close</button>
+      </div>
+      <div id="wordGuideContent"></div>
+    </div>
+  </div>
+
+  <!-- Rubric Modal -->
+  <div class="modal-overlay" id="rubricOverlay" onclick="handleBackdropClick(event, 'rubricOverlay')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Sound-Box Board Rubric <span style="font-size: 1rem; font-weight: 700; color: #475569;">／ 音素盒評量規準</span></h2>
+        <button type="button" class="modal-close-btn" onclick="closeRubricModal()">✕ Close</button>
+      </div>
+      <table class="rubric-table">
+        <thead>
+          <tr>
+            <th>Task (1 Point Each)<span class="rubric-zh">評量項目（每題 1 分）</span></th>
+            <th>1 Point — Full Alphabetic (Independent)<span class="rubric-zh">1 分 — 完整字母階段（獨立完成）</span></th>
+            <th>0.5 Point — Partial Alphabetic (Developing)<span class="rubric-zh">0.5 分 — 部分字母階段（發展中）</span></th>
+            <th>0 Points — Pre-Alphabetic (Beginning)<span class="rubric-zh">0 分 — 前字母階段（初學起步）</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Word 1: Real CVC</strong> (Teacher places letters → student sounds &amp; blends)<span class="rubric-zh"><strong>第 1 詞：真實 CVC 詞</strong>（教師擺放字母 → 學生唸出各音並拼讀）</span></td>
+            <td>Says all 3 letter sounds accurately and blends smoothly into the word independently.<span class="rubric-zh">能獨立正確唸出 3 個字母音並流暢拼讀成詞。</span></td>
+            <td>Says most sounds, but hesitates or misses the medial vowel/final sound when blending.<span class="rubric-zh">大多數音正確，但拼讀時猶豫或漏掉中間短母音／尾音。</span></td>
+            <td>Guesses the word or stops after isolated letter sounds.<span class="rubric-zh">用猜測作答，或只唸出零散單音便停下。</span></td>
+          </tr>
+          <tr>
+            <td><strong>Word 2: Real CVC</strong> (Teacher places letters → student sounds &amp; blends)<span class="rubric-zh"><strong>第 2 詞：真實 CVC 詞</strong>（教師擺放字母 → 學生唸出各音並拼讀）</span></td>
+            <td>Says all 3 letter sounds accurately and blends smoothly into the word independently.<span class="rubric-zh">能獨立正確唸出 3 個字母音並流暢拼讀成詞。</span></td>
+            <td>Says most sounds, but hesitates or misses the medial vowel/final sound when blending.<span class="rubric-zh">大多數音正確，但拼讀時猶豫或漏掉中間短母音／尾音。</span></td>
+            <td>Guesses the word or stops after isolated letter sounds.<span class="rubric-zh">用猜測作答，或只唸出零散單音便停下。</span></td>
+          </tr>
+          <tr>
+            <td><strong>Word 3: Nonsense CVC</strong> (Teacher says word → student says sounds &amp; drags letters)<span class="rubric-zh"><strong>第 3 詞：無意義 CVC 詞</strong>（教師唸出詞 → 學生切分音素並拖曳字母）</span></td>
+            <td>Segments all 3 sounds aloud and drags matching letters in order independently.<span class="rubric-zh">能獨立將 3 個音切分唸出，並依序拖曳對應字母。</span></td>
+            <td>Captures initial/final sounds, but swaps or misses the medial vowel or order.<span class="rubric-zh">能掌握首音或尾音，但中間短母音或字母順序有誤或遺漏。</span></td>
+            <td>Drags random letters, struggles to isolate sounds, or leaves incomplete.<span class="rubric-zh">隨意拖曳字母、難以切分音素，或未完成。</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="look-fors-heading">Student Proficiency Levels (Out of 3 Points)<span class="rubric-zh">學生精熟度等級（滿分 3 分）</span></div>
+      <ul class="rubric-notes-list">
+        <li>
+          <strong>2.5 – 3.0 Points — Full Alphabetic (Independent):</strong> Reliably connects letters and sounds to both blend real CVC words and segment/map unfamiliar nonsense words independently.
+          <span class="rubric-zh"><strong>2.5 – 3.0 分 — 完整字母階段（獨立完成）：</strong>能穩定連結字母與音素，獨立拼讀真實 CVC 詞，並切分對應不熟悉的無意義 CVC 詞。</span>
+        </li>
+        <li>
+          <strong>1.5 – 2.0 Points — Partial Alphabetic (Developing):</strong> Demonstrates partial letter–sound mastery (often strong on initial/final consonants) but needs further practice blending smoothly or distinguishing medial short vowels.
+          <span class="rubric-zh"><strong>1.5 – 2.0 分 — 部分字母階段（發展中）：</strong>具備部分形音對應能力（通常首尾子音較穩），但仍需加強流暢拼讀或辨別中間短母音。</span>
+        </li>
+        <li>
+          <strong>0 – 1.0 Point — Pre-Alphabetic (Beginning):</strong> Relies on guessing or isolated letter knowledge; needs foundational review of individual letter sounds before CVC blending.
+          <span class="rubric-zh"><strong>0 – 1.0 分 — 前字母階段（初學起步）：</strong>多仰賴猜測或零散字母辨識；建議在進行 CVC 拼讀前先複習基礎單音。</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Bottom Control Bar: One Aligned Row -->
+  <div class="bottom-bar">
+    <div class="bottom-side-group">
+      <button type="button" class="white-pill-btn" id="studentBtn" onclick="toggleStudentDrawer()">👥 Student no.</button>
+      <button type="button" class="white-pill-btn" id="senseBtn" onclick="toggleWordGuide('sense')">📖 Sense List</button>
+      <button type="button" class="white-pill-btn" id="nonsenseBtn" onclick="toggleWordGuide('nonsense')">👾 Nonsense List</button>
+    </div>
+
+    <div class="bottom-center-group">
+      <button type="button" class="step-pill active" id="pill-0" onclick="selectWordStep(0)">Word 1</button>
+      <button type="button" class="step-pill" id="pill-1" onclick="selectWordStep(1)">Word 2</button>
+      <button type="button" class="step-pill" id="pill-2" onclick="selectWordStep(2)">Word 3</button>
+      <button type="button" class="finish-pill-btn" id="finishBtn" onclick="finishStudentTurn()">🌟 Finish</button>
+    </div>
+
+    <div class="bottom-side-group">
+      <button type="button" class="white-pill-btn" id="rubricBtn" onclick="toggleRubricModal()">📊 Rubric</button>
+      <button type="button" class="white-pill-btn" id="logBtn" onclick="toggleLogDrawer()">📋 Teacher Log</button>
+    </div>
+  </div>
+
+  <!-- Bottom-Left Student Number Drawer -->
+  <div class="students-drawer" id="studentsDrawer">
+    <div class="drawer-header">
+      <span>Student no.</span>
+      <div class="drawer-actions">
+        <button type="button" class="small-action-btn" onclick="backspaceStudentDigit()">⌫</button>
+        <button type="button" class="small-action-btn" onclick="clearStudentNumber()">Clear</button>
+      </div>
+    </div>
+    <div class="student-digits-row">
+      <div class="student-digit-box" id="stuDigit-0"></div>
+      <div class="student-digit-box" id="stuDigit-1"></div>
+      <div class="student-digit-box" id="stuDigit-2"></div>
+      <div class="student-digit-box" id="stuDigit-3"></div>
+    </div>
+    <div class="quick-keypad" id="quickKeypad"></div>
+  </div>
+
+  <!-- Bottom-Right Private Teacher Log Drawer -->
+  <div class="teacher-drawer" id="teacherDrawer">
+    <div class="drawer-header">
+      <span>Private Teacher Log</span>
+      <div class="drawer-actions">
+        <button type="button" class="small-action-btn" onclick="saveCurrentSlotWord(true)">Save Word</button>
+        <button type="button" class="small-action-btn" onclick="exportLogsCsv()">Export CSV</button>
+        <button type="button" class="small-action-btn" onclick="clearTeacherLogs()">Clear</button>
+      </div>
+    </div>
+    <div class="level-bar">
+      <span class="level-label">Proficiency Level:</span>
+      <div class="level-pills-row" id="levelSelectorRow">
+        <button type="button" class="level-chip-btn" id="lvlBtn-full" onclick="setStudentLevel('full')">Full Alphabetic</button>
+        <button type="button" class="level-chip-btn" id="lvlBtn-partial" onclick="setStudentLevel('partial')">Partial Alphabetic</button>
+        <button type="button" class="level-chip-btn" id="lvlBtn-pre" onclick="setStudentLevel('pre')">Pre-Alphabetic</button>
+      </div>
+    </div>
+    <input
+      type="text"
+      class="obs-note-input"
+      id="obsNoteInput"
+      placeholder="Optional teacher note for this student turn..."
+    />
+    <div class="log-list" id="logList">
+      <div class="log-empty">No student turns logged yet.</div>
+    </div>
+  </div>
+
+  <script>
+    // Short-vowel CVC rimes and alphabet setup (completely silent: no audio or speech synthesis)
+    const RIMES = ["ad", "at", "ed", "et", "op", "ot", "ub", "ut"];
+    const VOWELS = ["a", "e", "i", "o", "u"];
+    const VOWEL_SET = new Set(VOWELS);
+    const ALL_LETTERS = [
+      "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m",
+      "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z"
+    ];
+
+    const POSITIVE_WORDS = [
+      "Nice!",
+      "Good!",
+      "Great!",
+      "Super!",
+      "Yay!"
+    ];
+
+    const SENSE_WORDS_BY_RIME = {
+      ad: ["bad", "dad", "had", "lad", "mad", "pad", "sad"],
+      at: ["bat", "cat", "fat", "hat", "mat", "pat", "rat", "sat"],
+      ed: ["bed", "fed", "led", "red", "wed"],
+      et: ["bet", "get", "jet", "let", "met", "net", "pet", "set", "wet"],
+      op: ["cop", "hop", "mop", "pop", "top"],
+      ot: ["cot", "dot", "got", "hot", "lot", "not", "pot", "rot"],
+      ub: ["cub", "hub", "rub", "sub", "tub"],
+      ut: ["but", "cut", "gut", "hut", "jut", "nut", "rut"]
+    };
+
+    const REAL_SET = new Set(Object.values(SENSE_WORDS_BY_RIME).flat());
+    const ONSET_POOL = ["b", "c", "d", "f", "g", "h", "j", "k", "l", "m", "n", "p", "r", "s", "t", "v", "w", "z"];
+
+    // Generate nonsense CVC words across all 8 short-vowel rimes
+    const NONSENSE_WORDS_BY_RIME = {};
+    RIMES.forEach((rime) => {
+      NONSENSE_WORDS_BY_RIME[rime] = ONSET_POOL
+        .map((onset) => onset + rime)
+        .filter((word) => !REAL_SET.has(word))
+        .slice(0, 7);
+    });
+
+    // Application state for 1 student per turn with 3 words (Word 1, Word 2, Word 3)
+    let studentDigits = ["", "", "", ""];
+    let currentStep = 0; // 0 = Word 1, 1 = Word 2, 2 = Word 3
+    let completedWords = [false, false, false];
+    let turnWords = ["", "", ""]; // Tracks the word built in each of the 3 slots during the turn
+    let wordScores = [null, null, null]; // 1 | 0.5 | 0 | null
+    let soundSlots = [null, null, null];
+    let letterTiles = [];
+    let draggedTileId = null;
+    let draggedFromSlot = null;
+    let activeGuideKind = null;
+    let studentLevel = null; // 'full' | 'partial' | 'pre' | null
+    let levelManualOverride = false;
+    let teacherLogs = [];
+    let activeTurnLogId = null;
+
+    function getTotalScore(scores) {
+      return (scores || []).reduce((sum, s) => sum + (typeof s === "number" ? s : 0), 0);
+    }
+
+    function hasAnyScore(scores) {
+      return (scores || []).some((s) => typeof s === "number");
+    }
+
+    function computeRubricLevelFromScores(scores) {
+      if (!hasAnyScore(scores)) return null;
+      const total = getTotalScore(scores);
+      if (total >= 2.5) return "full";
+      if (total >= 1.5) return "partial";
+      return "pre";
+    }
+
+    function syncAutoRubricLevel() {
+      if (!levelManualOverride) {
+        studentLevel = computeRubricLevelFromScores(wordScores);
+      }
+      renderLevelButtons();
+    }
+
+    function getLevelLabel(lvl, scores) {
+      const hasPts = hasAnyScore(scores);
+      const ptsSuffix = hasPts ? ` (${getTotalScore(scores)} / 3 pts)` : "";
+      if (lvl === "full") return `Full Alphabetic (Independent)${ptsSuffix}`;
+      if (lvl === "partial") return `Partial Alphabetic (Developing)${ptsSuffix}`;
+      if (lvl === "pre") return `Pre-Alphabetic (Beginning)${ptsSuffix}`;
+      return "Level Unset";
+    }
+
+    function renderLevelButtons() {
+      const map = { full: "3", partial: "2", pre: "1" };
+      ["full", "partial", "pre"].forEach((lvl) => {
+        const btn = document.getElementById(`lvlBtn-${lvl}`);
+        if (!btn) return;
+        btn.classList.remove("active-level-3", "active-level-2", "active-level-1");
+        if (studentLevel === lvl) {
+          btn.classList.add(`active-level-${map[lvl]}`);
+        }
+      });
+    }
+
+    function setStudentLevel(lvl) {
+      if (studentLevel === lvl && levelManualOverride) {
+        levelManualOverride = false;
+        studentLevel = computeRubricLevelFromScores(wordScores);
+      } else {
+        levelManualOverride = true;
+        studentLevel = lvl;
+      }
+      renderLevelButtons();
+      upsertTurnLog(activeTurnLogId ? undefined : "In Progress");
+    }
+
+
+    const TW_J_SVG = `<svg class="tw-glyph-j" viewBox="0 0 100 130" aria-hidden="true">
+      <circle cx="58" cy="21" r="9.5" fill="currentColor" />
+      <path d="M58 43 L58 92 Q58 112 37 112 Q25 112 20 105"
+            fill="none" stroke="currentColor" stroke-width="13"
+            stroke-linecap="round" stroke-linejoin="round" />
+    </svg>`;
+
+    function renderLetterGlyph(char) {
+      if (String(char).toLowerCase() === "j") {
+        return TW_J_SVG;
+      }
+      return escapeHtml(char);
+    }
+
+    function isVowel(ch) {
+      return VOWEL_SET.has(String(ch || "").toLowerCase());
+    }
+
+    function getSlotsWord() {
+      return soundSlots.map((tile) => (tile ? tile.char : "")).join("");
+    }
+
+    function syncActiveWordToTurn() {
+      const word = getSlotsWord();
+      turnWords[currentStep] = word;
+      upsertTurnLog("In Progress");
+    }
+
+    function upsertTurnLog(statusLabel = "In Progress") {
+      try {
+        const studentCode = studentDigits.join("") || "Unassigned";
+        const noteInput = document.getElementById("obsNoteInput");
+        const noteText = noteInput ? noteInput.value.trim() : "";
+        const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+        if (!activeTurnLogId) {
+          activeTurnLogId = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+          teacherLogs.unshift({
+            id: activeTurnLogId,
+            studentNo: studentCode,
+            level: studentLevel,
+            words: [...turnWords],
+            scores: [...wordScores],
+            status: statusLabel || "In Progress",
+            note: noteText,
+            time: nowTime
+          });
+        } else {
+          const existing = teacherLogs.find((entry) => entry.id === activeTurnLogId);
+          if (existing) {
+            existing.studentNo = studentCode;
+            existing.level = studentLevel;
+            existing.words = [...turnWords];
+            existing.scores = [...wordScores];
+            if (statusLabel) {
+              existing.status = statusLabel;
+            }
+            if (noteText) {
+              existing.note = noteText;
+            }
+            existing.time = nowTime;
+          }
+        }
+        renderTeacherLogs();
+      } catch (err) {
+        // Keep logging resilient
+      }
+    }
+
+    function markWordScore(scoreVal) {
+      try {
+        const prevStep = currentStep;
+        turnWords[prevStep] = getSlotsWord();
+        completedWords[prevStep] = true;
+        const nextVal = wordScores[prevStep] === scoreVal ? null : scoreVal;
+        wordScores[prevStep] = nextVal;
+        syncAutoRubricLevel();
+        updateStepPills();
+        upsertTurnLog("In Progress");
+
+        if (nextVal !== null && prevStep < 2) {
+          loadBoardForStep(prevStep + 1);
+        }
+      } catch (err) {
+        // Keep score selection resilient
+      }
+    }
+
+    function saveCurrentSlotWord() {
+      syncActiveWordToTurn();
+    }
+
+    function resetBoardTilesAndSlots() {
+      soundSlots = [null, null, null];
+      letterTiles = ALL_LETTERS.map((ch, idx) => ({
+        id: `tile-${ch}-${idx}`,
+        char: ch,
+        vowel: isVowel(ch)
+      }));
+    }
+
+    function loadBoardForStep(stepIndex) {
+      currentStep = stepIndex;
+      resetBoardTilesAndSlots();
+
+      const savedWord = (turnWords[stepIndex] || "").toLowerCase();
+      if (savedWord) {
+        for (let i = 0; i < Math.min(3, savedWord.length); i++) {
+          const ch = savedWord[i];
+          const matchTile = letterTiles.find((t) => t.char === ch && !isTileInSlots(t.id));
+          if (matchTile) {
+            soundSlots[i] = matchTile;
+          }
+        }
+      }
+
+      renderSoundSlots();
+      renderLetterTray();
+      updateStepPills();
+    }
+
+    function selectWordStep(stepIndex) {
+      if (stepIndex < 0 || stepIndex > 2) return;
+      turnWords[currentStep] = getSlotsWord();
+      if (turnWords[currentStep].length > 0 || wordScores[currentStep] !== null) {
+        completedWords[currentStep] = true;
+      }
+      upsertTurnLog("In Progress");
+      loadBoardForStep(stepIndex);
+    }
+
+    function isTileInSlots(tileId) {
+      return soundSlots.some((slotTile) => slotTile && slotTile.id === tileId);
+    }
+
+    function renderSoundSlots() {
+      for (let i = 0; i < 3; i++) {
+        const slotEl = document.getElementById(`slot-${i}`);
+        const tile = soundSlots[i];
+        slotEl.innerHTML = tile ? renderLetterGlyph(tile.char) : "";
+        slotEl.classList.toggle("vowel-letter", Boolean(tile && isVowel(tile.char)));
+        slotEl.draggable = Boolean(tile);
+        slotEl.ondragstart = tile ? (e) => handleTileDragStart(e, tile.id, i) : null;
+        slotEl.ondragend = handleTileDragEnd;
+      }
+    }
+
+    function renderLetterTray() {
+      const trayEl = document.getElementById("letterTray");
+      if (!trayEl) return;
+      trayEl.innerHTML = "";
+
+      letterTiles.forEach((tile) => {
+        const used = isTileInSlots(tile.id);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `letter-tile${tile.vowel ? " vowel-tile" : ""}${used ? " used" : ""}`;
+        btn.innerHTML = renderLetterGlyph(tile.char);
+        btn.draggable = !used;
+        btn.disabled = used;
+        btn.onclick = () => handleTrayTileClick(tile.id);
+        btn.ondragstart = (e) => handleTileDragStart(e, tile.id, null);
+        btn.ondragend = handleTileDragEnd;
+        trayEl.appendChild(btn);
+      });
+    }
+
+    function handleTrayTileClick(tileId) {
+      if (isTileInSlots(tileId)) return;
+      const tile = letterTiles.find((t) => t.id === tileId);
+      if (!tile) return;
+
+      const emptyIndex = soundSlots.findIndex((s) => s === null);
+      if (emptyIndex === -1) return;
+
+      soundSlots[emptyIndex] = tile;
+      renderSoundSlots();
+      renderLetterTray();
+      syncActiveWordToTurn();
+    }
+
+    function handleSlotClick(slotIndex) {
+      if (slotIndex < 0 || slotIndex > 2) return;
+      if (!soundSlots[slotIndex]) return;
+
+      soundSlots[slotIndex] = null;
+      renderSoundSlots();
+      renderLetterTray();
+      syncActiveWordToTurn();
+    }
+
+    function handleTileDragStart(e, tileId, fromSlotIndex) {
+      draggedTileId = tileId;
+      draggedFromSlot = fromSlotIndex;
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", tileId);
+      }
+    }
+
+    function handleTileDragEnd() {
+      draggedTileId = null;
+      draggedFromSlot = null;
+      for (let i = 0; i < 3; i++) {
+        const slotEl = document.getElementById(`slot-${i}`);
+        if (slotEl) slotEl.classList.remove("drag-over");
+      }
+      const poolEl = document.getElementById("combinedPool");
+      if (poolEl) poolEl.classList.remove("drag-over");
+    }
+
+    function handleSlotDragOver(e, slotIndex) {
+      e.preventDefault();
+      const slotEl = document.getElementById(`slot-${slotIndex}`);
+      if (slotEl) slotEl.classList.add("drag-over");
+    }
+
+    function handleSlotDragLeave(slotIndex) {
+      const slotEl = document.getElementById(`slot-${slotIndex}`);
+      if (slotEl) slotEl.classList.remove("drag-over");
+    }
+
+    function handleSlotDrop(e, targetSlotIndex) {
+      e.preventDefault();
+      handleSlotDragLeave(targetSlotIndex);
+
+      const tileId = draggedTileId || (e.dataTransfer ? e.dataTransfer.getData("text/plain") : null);
+      if (!tileId) return;
+
+      const incomingTile = letterTiles.find((t) => t.id === tileId);
+      if (!incomingTile) return;
+
+      const existingInTarget = soundSlots[targetSlotIndex];
+
+      if (draggedFromSlot !== null && draggedFromSlot !== undefined) {
+        if (draggedFromSlot === targetSlotIndex) {
+          handleTileDragEnd();
+          return;
+        }
+        soundSlots[draggedFromSlot] = existingInTarget || null;
+        soundSlots[targetSlotIndex] = incomingTile;
+      } else {
+        if (isTileInSlots(tileId)) {
+          handleTileDragEnd();
+          return;
+        }
+        soundSlots[targetSlotIndex] = incomingTile;
+      }
+
+      handleTileDragEnd();
+      renderSoundSlots();
+      renderLetterTray();
+      syncActiveWordToTurn();
+    }
+
+    function handlePoolDragOver(e) {
+      e.preventDefault();
+      const poolEl = document.getElementById("combinedPool");
+      if (poolEl) poolEl.classList.add("drag-over");
+    }
+
+    function handlePoolDragLeave() {
+      const poolEl = document.getElementById("combinedPool");
+      if (poolEl) poolEl.classList.remove("drag-over");
+    }
+
+    function handlePoolDrop(e) {
+      e.preventDefault();
+      handlePoolDragLeave();
+      if (draggedFromSlot !== null && draggedFromSlot !== undefined) {
+        soundSlots[draggedFromSlot] = null;
+        handleTileDragEnd();
+        renderSoundSlots();
+        renderLetterTray();
+        syncActiveWordToTurn();
+      } else {
+        handleTileDragEnd();
+      }
+    }
+
+    function updateStepPills() {
+      const currentScore = wordScores[currentStep];
+      const greenBtn = document.getElementById("greenFullBtn");
+      const yellowBtn = document.getElementById("yellowPartialBtn");
+      const blueBtn = document.getElementById("bluePreBtn");
+      if (greenBtn) {
+        greenBtn.classList.toggle("selected-outcome", currentScore === 1);
+      }
+      if (yellowBtn) {
+        yellowBtn.classList.toggle("selected-outcome", currentScore === 0.5);
+      }
+      if (blueBtn) {
+        blueBtn.classList.toggle("selected-outcome", currentScore === 0);
+      }
+
+      for (let i = 0; i < 3; i++) {
+        const pill = document.getElementById(`pill-${i}`);
+        pill.classList.remove("active", "done", "outcome-full", "outcome-partial", "outcome-pre");
+        if (wordScores[i] === 1) {
+          pill.classList.add("outcome-full");
+        } else if (wordScores[i] === 0.5) {
+          pill.classList.add("outcome-partial");
+        } else if (wordScores[i] === 0) {
+          pill.classList.add("outcome-pre");
+        } else if (completedWords[i] && i !== currentStep) {
+          pill.classList.add("done");
+        }
+        if (i === currentStep) {
+          pill.classList.add("active");
+        }
+      }
+    }
+
+    function finishStudentTurn() {
+      try {
+        turnWords[currentStep] = getSlotsWord();
+        for (let i = 0; i < 3; i++) {
+          if (turnWords[i].length > 0 || wordScores[i] !== null) {
+            completedWords[i] = true;
+          }
+        }
+        syncAutoRubricLevel();
+        updateStepPills();
+        upsertTurnLog("Finished");
+
+        const noteInput = document.getElementById("obsNoteInput");
+        if (noteInput) {
+          noteInput.value = "";
+        }
+
+        const praiseLine = POSITIVE_WORDS[Math.floor(Math.random() * POSITIVE_WORDS.length)];
+        document.getElementById("celebrationHeadline").textContent = praiseLine;
+        document.getElementById("celebrationSummary").textContent = "⭐ 🌟 ⭐";
+
+        const stripEl = document.getElementById("completedWordsStrip");
+        stripEl.innerHTML = [0, 1, 2]
+          .map((idx) => {
+            const sc = wordScores[idx];
+            const mark = sc === 1 ? " 🟢" : sc === 0.5 ? " 🟡" : sc === 0 ? " 🔵" : "";
+            return `<span>Word ${idx + 1}: <strong>${escapeHtml(turnWords[idx] || "—")}</strong>${mark}</span>`;
+          })
+          .join("");
+
+        document.getElementById("celebrationOverlay").classList.add("show");
+      } catch (err) {
+        // Keep finish action safe
+      }
+    }
+
+    function startNewStudentRound() {
+      document.getElementById("celebrationOverlay").classList.remove("show");
+      currentStep = 0;
+      completedWords = [false, false, false];
+      turnWords = ["", "", ""];
+      wordScores = [null, null, null];
+      levelManualOverride = false;
+      studentLevel = null;
+      renderLevelButtons();
+      activeTurnLogId = null;
+      updateStepPills();
+      loadBoardForStep(0);
+    }
+
+    /* Word Guide Modal (Sense / Nonsense) */
+    function syncGuideButtons() {
+      const isOpen = document.getElementById("wordGuideOverlay").classList.contains("show");
+      document.getElementById("senseBtn").classList.toggle("active-toggle", isOpen && activeGuideKind === "sense");
+      document.getElementById("nonsenseBtn").classList.toggle("active-toggle", isOpen && activeGuideKind === "nonsense");
+    }
+
+    function toggleWordGuide(kind) {
+      const overlay = document.getElementById("wordGuideOverlay");
+      const isOpen = overlay.classList.contains("show");
+      if (isOpen && activeGuideKind === kind) {
+        closeWordGuideModal();
+        return;
+      }
+
+      activeGuideKind = kind;
+      const isSense = kind === "sense";
+      const sourceMap = isSense ? SENSE_WORDS_BY_RIME : NONSENSE_WORDS_BY_RIME;
+      document.getElementById("wordGuideTitle").textContent =
+        isSense ? "Sense Word Guide" : "Nonsense Word Guide";
+
+      const container = document.getElementById("wordGuideContent");
+      container.innerHTML = "";
+
+      RIMES.forEach((rime) => {
+        const words = sourceMap[rime] || [];
+        if (words.length === 0) return;
+
+        const section = document.createElement("div");
+        section.className = "rime-section";
+
+        const heading = document.createElement("div");
+        heading.className = "rime-heading";
+        heading.textContent = `-${rime}`;
+        section.appendChild(heading);
+
+        const grid = document.createElement("div");
+        grid.className = "word-list-grid";
+
+        words.forEach((word) => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "word-guide-chip";
+          chip.textContent = word;
+          chip.onclick = () => closeWordGuideModal();
+          grid.appendChild(chip);
+        });
+
+        section.appendChild(grid);
+        container.appendChild(section);
+      });
+
+      overlay.classList.add("show");
+      syncGuideButtons();
+    }
+
+    function closeWordGuideModal() {
+      document.getElementById("wordGuideOverlay").classList.remove("show");
+      activeGuideKind = null;
+      syncGuideButtons();
+    }
+
+    /* Upper-Left Teacher Guide Card */
+    function toggleTeacherGuideCard() {
+      const card = document.getElementById("teacherGuideCard");
+      const btn = document.getElementById("topLeftGuideBtn");
+      const isOpen = card.classList.toggle("open");
+      btn.classList.toggle("active-guide", isOpen);
+    }
+
+    function closeTeacherGuideCard() {
+      const card = document.getElementById("teacherGuideCard");
+      const btn = document.getElementById("topLeftGuideBtn");
+      if (card) card.classList.remove("open");
+      if (btn) btn.classList.remove("active-guide");
+    }
+
+    /* Rubric Modal */
+    function toggleRubricModal() {
+      const overlay = document.getElementById("rubricOverlay");
+      const isOpen = overlay.classList.toggle("show");
+      document.getElementById("rubricBtn").classList.toggle("active-toggle", isOpen);
+    }
+
+    function closeRubricModal() {
+      document.getElementById("rubricOverlay").classList.remove("show");
+      document.getElementById("rubricBtn").classList.remove("active-toggle");
+    }
+
+    function handleBackdropClick(e, overlayId) {
+      if (e.target && e.target.id === overlayId) {
+        if (overlayId === "wordGuideOverlay") {
+          closeWordGuideModal();
+        } else if (overlayId === "rubricOverlay") {
+          closeRubricModal();
+        }
+      }
+    }
+
+    /* Student Number Drawer & Keyboard Digit Support */
+    function toggleStudentDrawer() {
+      const drawer = document.getElementById("studentsDrawer");
+      const isOpen = drawer.classList.toggle("open");
+      document.getElementById("studentBtn").classList.toggle("active-toggle", isOpen);
+    }
+
+    function buildQuickKeypad() {
+      const keypad = document.getElementById("quickKeypad");
+      keypad.innerHTML = "";
+      ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].forEach((digit) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "keypad-num-btn";
+        btn.textContent = digit;
+        btn.onclick = () => appendStudentDigit(digit);
+        keypad.appendChild(btn);
+      });
+    }
+
+    function appendStudentDigit(digit) {
+      const openIdx = studentDigits.findIndex((d) => d === "");
+      if (openIdx === -1) return;
+      studentDigits[openIdx] = digit;
+      renderStudentDigits();
+      if (activeTurnLogId) {
+        upsertTurnLog("In Progress");
+      }
+    }
+
+    function backspaceStudentDigit() {
+      for (let i = 3; i >= 0; i--) {
+        if (studentDigits[i] !== "") {
+          studentDigits[i] = "";
+          renderStudentDigits();
+          if (activeTurnLogId) {
+            upsertTurnLog("In Progress");
+          }
+          return;
+        }
+      }
+    }
+
+    function clearStudentNumber() {
+      studentDigits = ["", "", "", ""];
+      renderStudentDigits();
+      if (activeTurnLogId) {
+        upsertTurnLog("In Progress");
+      }
+    }
+
+    function renderStudentDigits() {
+      const nextIdx = studentDigits.findIndex((d) => d === "");
+      for (let i = 0; i < 4; i++) {
+        const box = document.getElementById(`stuDigit-${i}`);
+        box.textContent = studentDigits[i];
+        box.classList.toggle("active-digit", i === nextIdx);
+      }
+      const code = studentDigits.join("");
+      document.getElementById("studentBtn").textContent = code ? `👥 Student ${code}` : "👥 Student no.";
+    }
+
+    /* Private Teacher Log Drawer */
+    function toggleLogDrawer() {
+      const drawer = document.getElementById("teacherDrawer");
+      const isOpen = drawer.classList.toggle("open");
+      document.getElementById("logBtn").classList.toggle("active-toggle", isOpen);
+    }
+
+    function renderTeacherLogs() {
+      const listEl = document.getElementById("logList");
+      if (teacherLogs.length === 0) {
+        listEl.innerHTML = `<div class="log-empty">No student turns logged yet.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = teacherLogs
+        .map(
+          (item) => {
+            const scores = item.scores || [null, null, null];
+            const renderWordCell = (idx) => {
+              const sc = scores[idx];
+              const pillClass =
+                sc === 1
+                  ? "log-word-pill outcome-full-pill"
+                  : sc === 0.5
+                  ? "log-word-pill outcome-partial-pill"
+                  : sc === 0
+                  ? "log-word-pill outcome-pre-pill"
+                  : "log-word-pill";
+              const ptsText = typeof sc === "number" ? ` (${sc} pt)` : "";
+              return `<div class="${pillClass}">Word ${idx + 1}: <strong>${escapeHtml(item.words[idx] || "—")}</strong>${ptsText}</div>`;
+            };
+
+            const lvl = item.level;
+            const lvlClass = lvl === "full" ? "lvl-3" : lvl === "partial" ? "lvl-2" : lvl === "pre" ? "lvl-1" : "";
+            const lvlText = getLevelLabel(lvl, scores);
+
+            return `
+            <div class="log-item">
+              <div class="log-item-top">
+                <span>Student ${escapeHtml(item.studentNo)} · ${escapeHtml(item.status)}</span>
+                <span>${escapeHtml(item.time)}</span>
+              </div>
+              <div><span class="log-level-badge ${lvlClass}">${escapeHtml(lvlText)}</span></div>
+              <div class="log-words-grid">
+                ${renderWordCell(0)}
+                ${renderWordCell(1)}
+                ${renderWordCell(2)}
+              </div>
+              ${item.note ? `<div class="log-note-text">Note: ${escapeHtml(item.note)}</div>` : ""}
+            </div>
+          `;
+          }
+        )
+        .join("");
+    }
+
+    function clearTeacherLogs() {
+      teacherLogs = [];
+      activeTurnLogId = null;
+      renderTeacherLogs();
+    }
+
+    function exportLogsCsv() {
+      if (teacherLogs.length === 0) return;
+      try {
+        const formatScore = (sc) => (typeof sc === "number" ? `${sc}` : "");
+        const rows = [
+          [
+            "Student No",
+            "Proficiency Level",
+            "Total Points (Out of 3)",
+            "Word 1",
+            "Word 1 Points",
+            "Word 2",
+            "Word 2 Points",
+            "Word 3",
+            "Word 3 Points",
+            "Status",
+            "Time",
+            "Observation Note"
+          ],
+          ...teacherLogs.map((r) => {
+            const sc = r.scores || [null, null, null];
+            return [
+              r.studentNo,
+              getLevelLabel(r.level, sc),
+              hasAnyScore(sc) ? `${getTotalScore(sc)}` : "",
+              r.words[0] || "",
+              formatScore(sc[0]),
+              r.words[1] || "",
+              formatScore(sc[1]),
+              r.words[2] || "",
+              formatScore(sc[2]),
+              r.status,
+              r.time,
+              r.note
+            ];
+          })
+        ];
+        const csvContent = rows
+          .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
+          .join("\n");
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "sound-box-teacher-log.csv";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        // Ignore export errors
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Keyboard shortcuts for student number entry and closing modals
+    document.addEventListener("keydown", (e) => {
+      const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : "";
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+      if (e.key === "Escape") {
+        closeWordGuideModal();
+        closeRubricModal();
+        closeTeacherGuideCard();
+        return;
+      }
+
+      if (e.key >= "0" && e.key <= "9") {
+        appendStudentDigit(e.key);
+      } else if (e.key === "Backspace") {
+        backspaceStudentDigit();
+      }
+    });
+
+    // Initial boot
+    buildQuickKeypad();
+    renderStudentDigits();
+    updateStepPills();
+    renderTeacherLogs();
+    loadBoardForStep(0);
+  </script>
+</body>
+</html>
